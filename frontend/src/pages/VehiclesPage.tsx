@@ -1,17 +1,41 @@
+import { useState } from 'react';
 import { DashboardLayout } from '@/components/layout/DashboardLayout';
 import { VehiclesTable } from '@/components/vehicules/VehiclesTable';
-import { vehicles } from '@/data/mockData';
+import { fetchVehicles } from "@/services/api";
+import { useQuery } from "@tanstack/react-query";
 import { KpiCard } from '@/components/dashboard/KpiCard';
 import { Co2SavingsChart } from '@/components/dashboard/Co2SavingsChart';
-import { Car, Battery, Leaf, Wrench } from 'lucide-react';
+import { Car, Fuel, Leaf, AlertTriangle } from 'lucide-react';
+import { Card, CardContent } from '@/components/ui/card';
 
 export default function VehiclesPage() {
-  const totalVehicles = vehicles.length;
-  const activeVehicles = vehicles.filter((v) => v.status === 'active').length;
-  const chargingVehicles = vehicles.filter((v) => v.status === 'charging').length;
-  const maintenanceVehicles = vehicles.filter((v) => v.status === 'maintenance').length;
-  const totalEnergy = vehicles.reduce((a, v) => a + v.energyUsed, 0);
-  const totalCo2Saved = vehicles.reduce((a, v) => a + v.co2Saved, 0);
+  const { data: vehiclesData, isLoading } = useQuery({
+    queryKey: ['vehicles'],
+    queryFn: fetchVehicles,
+  });
+
+  const [searchQuery, setSearchQuery] = useState('');
+  const [selectedType, setSelectedType] = useState<string | 'all'>('all');
+
+  // Filter vehicles
+  const filteredVehicles = vehiclesData?.filter((vehicle) => {
+    const matchesSearch = vehicle.plaque.toLowerCase().includes(searchQuery.toLowerCase());
+    const matchesType = selectedType === 'all' || vehicle.type === selectedType;
+    return matchesSearch && matchesType;
+  });
+
+  // Calculate statistics from real data
+  const totalVehicles = vehiclesData?.length || 0;
+  // Assuming 'active' if not specified in basic vehicle model, or verify schema.
+  // The schema has 'type', 'plaque', 'energie_utilisee'. It doesn't seem to have a status field in the API return?
+  // Checking api.ts: Vehicle interface has plaque, type, energie_utilisee, co2_sauve.
+  // We'll assume all fetched vehicles are part of the fleet.
+  const activeVehicles = totalVehicles;
+  const totalCo2Saved = vehiclesData?.reduce((acc, v) => acc + (v.co2_sauve || 0), 0) || 0;
+  const totalEnergy = vehiclesData?.reduce((acc, v) => acc + (v.energie_utilisee || 0), 0) || 0;
+  const maintenanceCount = 0; // Not available in current API response
+
+  if (isLoading) return <div className="p-8">Loading vehicles...</div>;
 
   return (
     <DashboardLayout>
@@ -34,17 +58,17 @@ export default function VehiclesPage() {
             variant="primary"
           />
           <KpiCard
-            title="Active Fleet"
-            value={activeVehicles}
-            subtitle={`${chargingVehicles} charging, ${maintenanceVehicles} maintenance`}
-            icon={Battery}
+            title="Avg Consumption"
+            value={`${Math.round(totalEnergy / Math.max(totalVehicles, 1))} kWh`}
+            subtitle="Per vehicle"
+            icon={Fuel}
             variant="info"
           />
           <KpiCard
             title="Total Energy Used"
             value={`${totalEnergy.toFixed(1)} kWh`}
             subtitle="Today's consumption"
-            icon={Battery}
+            icon={Fuel}
             variant="warning"
           />
           <KpiCard
@@ -61,7 +85,13 @@ export default function VehiclesPage() {
         <Co2SavingsChart />
 
         {/* Vehicles Table */}
-        <VehiclesTable />
+        <VehiclesTable
+          data={filteredVehicles || []}
+          searchQuery={searchQuery}
+          onSearchChange={setSearchQuery}
+          selectedType={selectedType === 'all' ? null : selectedType}
+          onTypeChange={(value) => setSelectedType(value ?? 'all')}
+        />
       </div>
     </DashboardLayout>
   );

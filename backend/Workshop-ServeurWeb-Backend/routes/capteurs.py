@@ -4,7 +4,7 @@ from models.db import mysql
 capteurs_bp = Blueprint('capteurs', __name__)
 
 # Récupérer tous les capteurs
-@capteurs_bp.route('/capteurs', methods=['GET'])
+@capteurs_bp.route('/', methods=['GET'])
 def get_capteurs():
     cur = mysql.connection.cursor()
     cur.execute("SELECT * FROM capteurs")
@@ -13,7 +13,7 @@ def get_capteurs():
     return jsonify(data)
 
 # Ajouter un capteur
-@capteurs_bp.route('/capteurs', methods=['POST'])
+@capteurs_bp.route('/', methods=['POST'])
 def add_capteur():
     data = request.get_json()
     cur = mysql.connection.cursor()

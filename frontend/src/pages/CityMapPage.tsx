@@ -4,15 +4,23 @@ import { CityMap } from '@/components/map/CityMap';
 import { SensorFilters } from '@/components/sensors/SensorFilters';
 import { Switch } from '@/components/ui/switch';
 import { Label } from '@/components/ui/label';
-import { sensors, Sensor } from '@/data/mockData';
+import { fetchSensors, Sensor } from "@/services/api";
+import { useQuery } from "@tanstack/react-query";
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { MapPin, Activity, Clock } from 'lucide-react';
 
 export default function CityMapPage() {
+  const { data: sensorsData, isLoading } = useQuery({
+    queryKey: ['sensors'],
+    queryFn: fetchSensors,
+  });
+
   const [selectedSensorType, setSelectedSensorType] = useState<string | null>(null);
   const [selectedStatus, setSelectedStatus] = useState<string | null>(null);
   const [showHeatmap, setShowHeatmap] = useState(true);
   const [selectedSensor, setSelectedSensor] = useState<Sensor | null>(null);
+
+  const sensors = sensorsData || [];
 
   const handleResetFilters = () => {
     setSelectedSensorType(null);
@@ -60,6 +68,7 @@ export default function CityMapPage() {
               showHeatmap={showHeatmap}
               selectedSensorType={selectedSensorType}
               onSensorClick={setSelectedSensor}
+              sensors={sensors}
             />
           </div>
 
@@ -83,9 +92,10 @@ export default function CityMapPage() {
                         {selectedSensor.type === 'waste' && '♻️'}
                       </span>
                       <div>
-                        <h3 className="font-semibold">{selectedSensor.name}</h3>
+                        {/* Access uuid instead of id, type is type */}
+                        <h3 className="font-semibold capitalize">{selectedSensor.type} Sensor</h3>
                         <p className="text-xs text-muted-foreground font-mono">
-                          {selectedSensor.id}
+                          {selectedSensor.uuid}
                         </p>
                       </div>
                     </div>
@@ -95,40 +105,44 @@ export default function CityMapPage() {
                         <span className="text-muted-foreground">Status</span>
                         <span
                           className={
-                            selectedSensor.status === 'active'
+                            selectedSensor.statut === 'active'
                               ? 'text-success'
-                              : selectedSensor.status === 'maintenance'
-                              ? 'text-warning'
-                              : 'text-destructive'
+                              : selectedSensor.statut === 'maintenance'
+                                ? 'text-warning'
+                                : 'text-destructive'
                           }
                         >
-                          {selectedSensor.status}
+                          {selectedSensor.statut}
                         </span>
                       </div>
                       <div className="flex justify-between">
-                        <span className="text-muted-foreground">District</span>
-                        <span>{selectedSensor.location.district}</span>
+                        <span className="text-muted-foreground">Location</span>
+                        {/* localisation is the string field */}
+                        <span>{selectedSensor.localisation}</span>
                       </div>
-                      {selectedSensor.value && (
+                      {selectedSensor.value !== undefined && (
                         <div className="flex justify-between">
                           <span className="text-muted-foreground">Current Value</span>
                           <span className="font-semibold text-primary">
-                            {selectedSensor.value} {selectedSensor.unit}
+                            {selectedSensor.value}
                           </span>
                         </div>
                       )}
-                      <div className="flex justify-between">
-                        <span className="text-muted-foreground">Coordinates</span>
-                        <span className="font-mono text-xs">
-                          {selectedSensor.location.lat.toFixed(4)}, {selectedSensor.location.lng.toFixed(4)}
-                        </span>
-                      </div>
+                      {(selectedSensor.latitude && selectedSensor.longitude) && (
+                        <div className="flex justify-between">
+                          <span className="text-muted-foreground">Coordinates</span>
+                          <span className="font-mono text-xs">
+                            {/* Ensure numbers are numbers */}
+                            {Number(selectedSensor.latitude || 0).toFixed(4)}, {Number(selectedSensor.longitude || 0).toFixed(4)}
+                          </span>
+                        </div>
+                      )}
                     </div>
 
                     <div className="pt-2 border-t border-border">
                       <div className="flex items-center gap-2 text-xs text-muted-foreground">
                         <Clock className="w-3 h-3" />
-                        Last updated: {new Date(selectedSensor.lastUpdate).toLocaleString()}
+                        Last updated: {selectedSensor.date_installation || 'N/A'}
                       </div>
                     </div>
                   </div>
@@ -154,19 +168,19 @@ export default function CityMapPage() {
                 <div className="flex justify-between text-sm">
                   <span className="text-muted-foreground">Active</span>
                   <span className="font-semibold text-success">
-                    {sensors.filter((s) => s.status === 'active').length}
+                    {sensors.filter((s) => s.statut === 'active').length}
                   </span>
                 </div>
                 <div className="flex justify-between text-sm">
                   <span className="text-muted-foreground">Maintenance</span>
                   <span className="font-semibold text-warning">
-                    {sensors.filter((s) => s.status === 'maintenance').length}
+                    {sensors.filter((s) => s.statut === 'maintenance').length}
                   </span>
                 </div>
                 <div className="flex justify-between text-sm">
                   <span className="text-muted-foreground">Offline</span>
                   <span className="font-semibold text-destructive">
-                    {sensors.filter((s) => s.status === 'offline').length}
+                    {sensors.filter((s) => s.statut === 'offline').length}
                   </span>
                 </div>
               </CardContent>

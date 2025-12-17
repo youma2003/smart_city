@@ -1,11 +1,9 @@
-from flask_mysqldb import MySQL
-
-mysql = MySQL()
+from models.db import mysql
 
 def init_db(app):
-    app.config['MYSQL_HOST'] = 'localhost'
-    app.config['MYSQL_USER'] = 'root'
-    app.config['MYSQL_PASSWORD'] = '53641565Salma'
-    app.config['MYSQL_DB'] = 'smart_city'
-    app.config['MYSQL_CURSORCLASS'] = 'DictCursor'
+    app.config['PG_HOST'] = 'localhost'
+    app.config['PG_USER'] = 'postgres'
+    app.config['PG_PASSWORD'] = 'mlika' 
+    app.config['PG_DB'] = 'smart_city'
+    app.config['PG_PORT'] = 5432
     mysql.init_app(app)

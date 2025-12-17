@@ -1,6 +1,7 @@
 import { useState } from 'react';
+import { fetchSensors } from "@/services/api";
+import { useQuery } from "@tanstack/react-query";
 import { DashboardLayout } from '@/components/layout/DashboardLayout';
-import { sensors, Sensor } from '@/data/mockData';
 import { SensorFilters } from '@/components/sensors/SensorFilters';
 import { Card, CardContent } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
@@ -21,14 +22,25 @@ const statusConfig = {
 };
 
 export default function SensorsPage() {
+  const { data: sensors, isLoading } = useQuery({
+    queryKey: ['sensors'],
+    queryFn: fetchSensors,
+  });
+
   const [selectedType, setSelectedType] = useState<string | null>(null);
   const [selectedStatus, setSelectedStatus] = useState<string | null>(null);
+  const [searchQuery, setSearchQuery] = useState('');
 
-  const filteredSensors = sensors.filter((sensor) => {
-    if (selectedType && sensor.type !== selectedType) return false;
-    if (selectedStatus && sensor.status !== selectedStatus) return false;
-    return true;
+  const filteredSensors = sensors?.filter((sensor) => {
+    const matchesType = !selectedType || sensor.type === selectedType;
+    const matchesStatus = !selectedStatus || sensor.statut === selectedStatus;
+    const matchesSearch =
+      sensor.type.toLowerCase().includes(searchQuery.toLowerCase()) ||
+      sensor.localisation.toLowerCase().includes(searchQuery.toLowerCase());
+    return matchesType && matchesStatus && matchesSearch;
   });
+
+  if (isLoading) return <div className="p-8">Loading sensors...</div>;
 
   const handleResetFilters = () => {
     setSelectedType(null);
@@ -65,9 +77,11 @@ export default function SensorsPage() {
 
         {/* Sensors Grid */}
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-          {filteredSensors.map((sensor) => {
-            const typeConfig = sensorTypeConfig[sensor.type];
+          {filteredSensors?.map((sensor) => {
+            const typeConfig = sensorTypeConfig[sensor.type as keyof typeof sensorTypeConfig] || sensorTypeConfig.air_quality;
             const TypeIcon = typeConfig.icon;
+            // Map 'active' | 'maintenance' | 'offline' to matching keys, fallback to offline
+            const currentStatus = (['active', 'maintenance', 'offline'].includes(sensor.statut) ? sensor.statut : 'offline') as keyof typeof statusConfig;
 
             return (
               <Card
@@ -87,13 +101,13 @@ export default function SensorsPage() {
                       </div>
                       <div>
                         <h3 className="font-semibold text-foreground line-clamp-1">
-                          {sensor.name}
+                          {sensor.type} Sensor
                         </h3>
-                        <p className="text-xs text-muted-foreground font-mono">{sensor.id}</p>
+                        <p className="text-xs text-muted-foreground font-mono">{sensor.uuid}</p>
                       </div>
                     </div>
-                    <Badge className={cn('capitalize', statusConfig[sensor.status].color)}>
-                      {sensor.status}
+                    <Badge className={cn('capitalize', statusConfig[currentStatus].color)}>
+                      {sensor.statut}
                     </Badge>
                   </div>
 
@@ -101,7 +115,7 @@ export default function SensorsPage() {
                     <div className="flex items-center gap-2 text-sm">
                       <MapPin className="w-4 h-4 text-muted-foreground" />
                       <span className="text-muted-foreground">
-                        {sensor.location.district}
+                        {sensor.localisation}
                       </span>
                     </div>
 
@@ -109,14 +123,14 @@ export default function SensorsPage() {
                       <div className="flex items-center justify-between p-3 rounded-lg bg-secondary/50">
                         <span className="text-sm text-muted-foreground">Current Value</span>
                         <span className={cn('text-lg font-bold', typeConfig.color)}>
-                          {sensor.value} <span className="text-sm font-normal">{sensor.unit}</span>
+                          {sensor.value}
                         </span>
                       </div>
                     )}
 
                     <div className="flex items-center gap-2 text-xs text-muted-foreground pt-2 border-t border-border">
                       <Clock className="w-3 h-3" />
-                      <span>Last updated: {new Date(sensor.lastUpdate).toLocaleString()}</span>
+                      <span>Last updated: {sensor.date_installation ? new Date(sensor.date_installation).toLocaleDateString() : 'N/A'}</span>
                     </div>
                   </div>
                 </CardContent>
@@ -126,7 +140,7 @@ export default function SensorsPage() {
         </div>
 
         {/* Empty State */}
-        {filteredSensors.length === 0 && (
+        {filteredSensors?.length === 0 && (
           <div className="text-center py-16">
             <Activity className="w-16 h-16 mx-auto mb-4 text-muted-foreground/30" />
             <h3 className="text-lg font-semibold text-foreground mb-2">No sensors found</h3>

@@ -8,32 +8,32 @@ def get_kpi():
     cursor = mysql.connection.cursor()
 
     # Capteurs
-    cursor.execute("SELECT COUNT(*) FROM capteurs")
-    total_sensors = cursor.fetchone()[0]
+    cursor.execute("SELECT COUNT(*) as c FROM capteurs")
+    total_sensors = cursor.fetchone()['c']
 
-    cursor.execute("SELECT COUNT(*) FROM capteurs WHERE statut='active'")
-    active_sensors = cursor.fetchone()[0]
+    cursor.execute("SELECT COUNT(*) as c FROM capteurs WHERE statut='active'")
+    active_sensors = cursor.fetchone()['c']
 
-    cursor.execute("SELECT COUNT(*) FROM capteurs WHERE statut='maintenance'")
-    maintenance_sensors = cursor.fetchone()[0]
+    cursor.execute("SELECT COUNT(*) as c FROM capteurs WHERE statut='maintenance'")
+    maintenance_sensors = cursor.fetchone()['c']
 
-    cursor.execute("SELECT COUNT(*) FROM capteurs WHERE statut='offline'")
-    offline_sensors = cursor.fetchone()[0]
+    cursor.execute("SELECT COUNT(*) as c FROM capteurs WHERE statut='offline'")
+    offline_sensors = cursor.fetchone()['c']
 
     # Moyenne AQI (exemple pour capteurs air_quality)
-    cursor.execute("SELECT AVG(value) FROM capteurs WHERE type='air_quality' AND statut='active'")
-    average_aqi = cursor.fetchone()[0] or 0
+    cursor.execute("SELECT AVG(value) as avg_val FROM capteurs WHERE type='air_quality' AND statut='active'")
+    average_aqi = cursor.fetchone()['avg_val'] or 0
 
     # Véhicules
-    cursor.execute("SELECT COUNT(*) FROM vehicules")
-    total_vehicles = cursor.fetchone()[0]
+    cursor.execute("SELECT COUNT(*) as c FROM vehicules")
+    total_vehicles = cursor.fetchone()['c']
 
-    cursor.execute("SELECT COUNT(*) FROM vehicules WHERE type!='offline'")
-    active_vehicles = cursor.fetchone()[0]
+    cursor.execute("SELECT COUNT(*) as c FROM vehicules WHERE type!='offline'")
+    active_vehicles = cursor.fetchone()['c']
 
     # Total CO2 économisé
-    cursor.execute("SELECT SUM(co2_sauve) FROM vehicules")
-    total_co2_saved = cursor.fetchone()[0] or 0
+    cursor.execute("SELECT SUM(co2_sauve) as s FROM vehicules")
+    total_co2_saved = cursor.fetchone()['s'] or 0
 
     cursor.close()
     return jsonify({

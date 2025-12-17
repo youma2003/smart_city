@@ -9,6 +9,7 @@ import SensorsPage from "./pages/SensorsPage";
 import VehiclesPage from "./pages/VehiclesPage";
 import CitizensPage from "./pages/CitizensPage";
 import InterventionsPage from "./pages/InterventionsPage";
+import AnalyticsPage from "./pages/AnalyticsPage";
 import NotFound from "./pages/NotFound";
 
 const queryClient = new QueryClient();
@@ -26,6 +27,7 @@ const App = () => (
           <Route path="/vehicles" element={<VehiclesPage />} />
           <Route path="/citizens" element={<CitizensPage />} />
           <Route path="/interventions" element={<InterventionsPage />} />
+          <Route path="/analytics" element={<AnalyticsPage />} />
           <Route path="*" element={<NotFound />} />
         </Routes>
       </BrowserRouter>

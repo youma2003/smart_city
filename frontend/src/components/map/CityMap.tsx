@@ -1,7 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import L from 'leaflet';
 import 'leaflet/dist/leaflet.css';
-import { sensors, pollutionHeatmapData, Sensor } from '@/data/mockData';
 import { Wind, TrafficCone, Zap, Trash2 } from 'lucide-react';
 
 // Fix Leaflet default icon issue
@@ -15,6 +14,17 @@ L.Icon.Default.mergeOptions({
 // Sousse coordinates
 const SOUSSE_CENTER: L.LatLngExpression = [35.8254, 10.6084];
 const SOUSSE_ZOOM = 13;
+
+// Heatmap data covering Sousse area (lat, lng, intensity)
+const pollutionHeatmapData: [number, number, number][] = [
+  [35.8254, 10.6084, 0.8], // Center
+  [35.8284, 10.6124, 0.6],
+  [35.8224, 10.6044, 0.7],
+  [35.8354, 10.6184, 0.5],
+  [35.8154, 10.5984, 0.4],
+  [35.8424, 10.6284, 0.3],
+  [35.8054, 10.5884, 0.5],
+];
 
 // Sensor type configurations
 const sensorConfig = {
@@ -30,16 +40,22 @@ const statusColors = {
   offline: '#ef4444',
 };
 
+// Define local Sensor interface (or import from api.ts if possible, but avoiding circular deps usually good)
+// For now, let's strictly use the API interface from services
+import { Sensor } from '@/services/api';
+
 interface CityMapProps {
   showHeatmap?: boolean;
   selectedSensorType?: string | null;
   onSensorClick?: (sensor: Sensor) => void;
+  sensors?: Sensor[];
 }
 
 export function CityMap({
   showHeatmap = true,
   selectedSensorType = null,
   onSensorClick,
+  sensors = [],
 }: CityMapProps) {
   const mapContainer = useRef<HTMLDivElement>(null);
   const mapRef = useRef<L.Map | null>(null);
@@ -89,8 +105,20 @@ export function CityMap({
 
     // Add markers
     filteredSensors.forEach((sensor) => {
-      const config = sensorConfig[sensor.type];
-      const statusColor = statusColors[sensor.status];
+      // Handle potential undefined types or status
+      const typeKey = (sensor.type in sensorConfig) ? sensor.type : 'air_quality';
+      const config = sensorConfig[typeKey as keyof typeof sensorConfig];
+
+      const statusKey = (['active', 'maintenance', 'offline'].includes(sensor.statut) ? sensor.statut : 'offline') as keyof typeof statusColors;
+      const statusColor = statusColors[statusKey];
+
+      // Parse lat/lng if they are strings or missing (API might return them as string 'lat,lng' in localisation field or separate fields)
+      // The API Service Interface says latitude/longitude are optional numbers.
+      // If we don't have lat/lng, we can't map. 
+      // Assuming 'localisation' might be "District name" or similar text.
+      // Let's rely on sensor.latitude and sensor.longitude if available.
+      // If not, we might need a fallback or skip.
+      if (!sensor.latitude || !sensor.longitude) return;
 
       // Create custom icon
       const iconHtml = `
@@ -105,7 +133,7 @@ export function CityMap({
           justify-content: center;
           font-size: 16px;
           box-shadow: 0 4px 12px rgba(0,0,0,0.3);
-          ${sensor.status === 'active' ? 'animation: pulse 2s infinite;' : ''}
+          ${sensor.statut === 'active' ? 'animation: pulse 2s infinite;' : ''}
         ">
           ${config.icon}
         </div>
@@ -119,7 +147,7 @@ export function CityMap({
         popupAnchor: [0, -20],
       });
 
-      const marker = L.marker([sensor.location.lat, sensor.location.lng], {
+      const marker = L.marker([sensor.latitude, sensor.longitude], {
         icon,
       });
 
@@ -135,13 +163,13 @@ export function CityMap({
             <div style="display: flex; align-items: center; gap: 8px;">
               <span style="font-size: 20px;">${config.icon}</span>
               <div>
-                <h3 style="margin: 0; font-size: 14px; font-weight: 600;">${sensor.name}</h3>
+                <h3 style="margin: 0; font-size: 14px; font-weight: 600;">${sensor.type} Sensor</h3>
                 <span style="
                   font-size: 11px;
                   color: ${statusColor};
                   text-transform: uppercase;
                   font-weight: 500;
-                ">${sensor.status}</span>
+                ">${sensor.statut}</span>
               </div>
             </div>
           </div>
@@ -149,7 +177,7 @@ export function CityMap({
             <div style="display: grid; gap: 8px; font-size: 12px;">
               <div style="display: flex; justify-content: space-between;">
                 <span style="color: #888;">ID:</span>
-                <span style="font-weight: 500; font-family: monospace;">${sensor.id}</span>
+                <span style="font-weight: 500; font-family: monospace;">${sensor.uuid}</span>
               </div>
               <div style="display: flex; justify-content: space-between;">
                 <span style="color: #888;">Type:</span>
@@ -157,21 +185,20 @@ export function CityMap({
               </div>
               <div style="display: flex; justify-content: space-between;">
                 <span style="color: #888;">District:</span>
-                <span style="font-weight: 500;">${sensor.location.district}</span>
+                <span style="font-weight: 500;">${sensor.localisation}</span>
               </div>
-              ${
-                sensor.value !== undefined
-                  ? `
+              ${sensor.value !== undefined
+          ? `
               <div style="display: flex; justify-content: space-between;">
                 <span style="color: #888;">Value:</span>
-                <span style="font-weight: 600; color: ${config.color};">${sensor.value} ${sensor.unit}</span>
+                <span style="font-weight: 600; color: ${config.color};">${sensor.value}</span>
               </div>
               `
-                  : ''
-              }
+          : ''
+        }
               <div style="display: flex; justify-content: space-between;">
                 <span style="color: #888;">Last Update:</span>
-                <span style="font-weight: 500;">${new Date(sensor.lastUpdate).toLocaleString()}</span>
+                <span style="font-weight: 500;">${sensor.date_installation ? new Date(sensor.date_installation).toLocaleDateString() : 'N/A'}</span>
               </div>
             </div>
           </div>
@@ -189,7 +216,7 @@ export function CityMap({
 
       markersRef.current?.addLayer(marker);
     });
-  }, [selectedSensorType, onSensorClick]);
+  }, [selectedSensorType, onSensorClick, sensors]);
 
   // Add/remove heatmap layer
   useEffect(() => {

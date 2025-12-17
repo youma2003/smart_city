@@ -3,7 +3,7 @@ from models.db import mysql
 
 interventions_bp = Blueprint('interventions', __name__)
 
-@interventions_bp.route('/interventions', methods=['GET'])
+@interventions_bp.route('/', methods=['GET'])
 def get_interventions():
     cur = mysql.connection.cursor()
     cur.execute("SELECT * FROM interventions")
@@ -11,7 +11,7 @@ def get_interventions():
     cur.close()
     return jsonify(data)
 
-@interventions_bp.route('/interventions', methods=['POST'])
+@interventions_bp.route('/', methods=['POST'])
 def add_intervention():
     data = request.get_json()
     cur = mysql.connection.cursor()

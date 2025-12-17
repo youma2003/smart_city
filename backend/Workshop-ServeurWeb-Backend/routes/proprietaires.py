@@ -3,7 +3,7 @@ from models.db import mysql
 
 proprietaires_bp = Blueprint('proprietaires', __name__)
 
-@proprietaires_bp.route('/proprietaires', methods=['GET'])
+@proprietaires_bp.route('/', methods=['GET'])
 def get_proprietaires():
     cur = mysql.connection.cursor()
     cur.execute("SELECT * FROM proprietaires")
@@ -11,7 +11,7 @@ def get_proprietaires():
     cur.close()
     return jsonify(data)
 
-@proprietaires_bp.route('/proprietaires', methods=['POST'])
+@proprietaires_bp.route('/', methods=['POST'])
 def add_proprietaire():
     data = request.get_json()
     cur = mysql.connection.cursor()

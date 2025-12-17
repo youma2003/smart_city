@@ -8,13 +8,29 @@ import {
   ResponsiveContainer,
   Cell,
 } from 'recharts';
-import { districtStats } from '@/data/mockData';
+import { useQuery } from '@tanstack/react-query';
+import { fetchSensors } from '@/services/api';
 
 export function SensorAvailabilityChart() {
-  const data = districtStats.map((d) => ({
-    ...d,
-    availability: Math.round((d.activeSensors / d.totalSensors) * 100),
-  }));
+  const { data: sensors } = useQuery({ queryKey: ['sensors'], queryFn: fetchSensors });
+
+  // Calculate mock district stats from sensors (or random if no district info available clearly)
+  // Sensors have 'localisation'. Let's group by that.
+
+  const districtData = (sensors || []).reduce((acc: any, sensor) => {
+    const dist = sensor.localisation || 'Unknown';
+    if (!acc[dist]) {
+      acc[dist] = { name: dist, total: 0, active: 0 };
+    }
+    acc[dist].total += 1;
+    if (sensor.statut === 'active') acc[dist].active += 1;
+    return acc;
+  }, {});
+
+  const data = Object.values(districtData).map((d: any) => ({
+    name: d.name,
+    availability: d.total > 0 ? Math.round((d.active / d.total) * 100) : 0,
+  })).slice(0, 5); // Limit to top 5 or so
 
   return (
     <div className="bg-card border border-border rounded-xl p-5">
@@ -74,8 +90,8 @@ export function SensorAvailabilityChart() {
                     entry.availability >= 90
                       ? 'hsl(var(--chart-2))'
                       : entry.availability >= 70
-                      ? 'hsl(var(--chart-3))'
-                      : 'hsl(var(--destructive))'
+                        ? 'hsl(var(--chart-3))'
+                        : 'hsl(var(--destructive))'
                   }
                 />
               ))}

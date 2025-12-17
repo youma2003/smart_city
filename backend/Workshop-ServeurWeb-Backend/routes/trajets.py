@@ -3,7 +3,7 @@ from models.db import mysql
 
 trajets_bp = Blueprint('trajets', __name__)
 
-@trajets_bp.route('/trajets', methods=['GET'])
+@trajets_bp.route('/', methods=['GET'])
 def get_trajets():
     cur = mysql.connection.cursor()
     cur.execute("SELECT * FROM trajets")
@@ -11,7 +11,7 @@ def get_trajets():
     cur.close()
     return jsonify(data)
 
-@trajets_bp.route('/trajets', methods=['POST'])
+@trajets_bp.route('/', methods=['POST'])
 def add_trajet():
     data = request.get_json()
     cur = mysql.connection.cursor()

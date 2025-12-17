@@ -1,4 +1,4 @@
-import { vehicles, Vehicle } from '@/data/mockData';
+import { Vehicle } from '@/services/api';
 import {
   Table,
   TableBody,
@@ -24,9 +24,34 @@ const statusConfig = {
   maintenance: { label: 'Maintenance', variant: 'warning' as const },
 };
 
-export function VehiclesTable() {
+export interface VehiclesTableProps {
+  data?: Vehicle[];
+  searchQuery?: string;
+  onSearchChange?: (value: string) => void;
+  selectedType?: string | null;
+  onTypeChange?: (value: string | null) => void;
+  vehiclesData?: Vehicle[];
+  onVehiclesDataChange?: (value: Vehicle[]) => void;
+  vehiclesControls?: React.ReactNode;
+}
+
+export function VehiclesTable({
+  data = [],
+  searchQuery,
+  onSearchChange,
+  selectedType,
+  onTypeChange,
+  vehiclesData,
+  onVehiclesDataChange,
+  vehiclesControls,
+}: VehiclesTableProps) {
+
+  const totalEnergy = data.reduce((a, v) => a + (v.energie_utilisee || 0), 0);
+  const totalCo2 = data.reduce((a, v) => a + (v.co2_sauve || 0), 0);
+
   return (
     <div className="bg-card border border-border rounded-xl overflow-hidden">
+
       <div className="p-5 border-b border-border">
         <div className="flex items-center justify-between">
           <div>
@@ -41,13 +66,13 @@ export function VehiclesTable() {
             <div className="flex items-center gap-2">
               <Battery className="w-4 h-4 text-info" />
               <span className="text-muted-foreground">
-                Total Energy: <span className="font-semibold text-foreground">{vehicles.reduce((a, v) => a + v.energyUsed, 0).toFixed(1)} kWh</span>
+                Total Energy: <span className="font-semibold text-foreground">{totalEnergy.toFixed(1)} kWh</span>
               </span>
             </div>
             <div className="flex items-center gap-2">
               <Leaf className="w-4 h-4 text-success" />
               <span className="text-muted-foreground">
-                CO₂ Saved: <span className="font-semibold text-success">{vehicles.reduce((a, v) => a + v.co2Saved, 0).toFixed(1)} kg</span>
+                CO₂ Saved: <span className="font-semibold text-success">{totalCo2.toFixed(1)} kg</span>
               </span>
             </div>
           </div>
@@ -66,9 +91,10 @@ export function VehiclesTable() {
           </TableRow>
         </TableHeader>
         <TableBody>
-          {vehicles.map((vehicle) => {
-            const typeConfig = vehicleTypeConfig[vehicle.type];
-            const status = statusConfig[vehicle.status];
+          {data.map((vehicle) => {
+            const typeConfig = vehicleTypeConfig[vehicle.type as keyof typeof vehicleTypeConfig] || vehicleTypeConfig.garbage_truck;
+            // Status not in API, defaulting to active
+            const status = statusConfig.active;
             const TypeIcon = typeConfig.icon;
 
             return (
@@ -90,7 +116,7 @@ export function VehiclesTable() {
                   </div>
                 </TableCell>
                 <TableCell>
-                  <span className="font-mono font-medium">{vehicle.plateNumber}</span>
+                  <span className="font-mono font-medium">{vehicle.plaque}</span>
                 </TableCell>
                 <TableCell>
                   <span className={cn('font-medium', typeConfig.color)}>
@@ -99,12 +125,10 @@ export function VehiclesTable() {
                 </TableCell>
                 <TableCell>
                   <Badge
-                    variant={status.variant === 'success' ? 'default' : 'secondary'}
+                    variant="default"
                     className={cn(
                       'capitalize',
-                      status.variant === 'success' && 'bg-success/20 text-success border-success/30',
-                      status.variant === 'info' && 'bg-info/20 text-info border-info/30',
-                      status.variant === 'warning' && 'bg-warning/20 text-warning border-warning/30'
+                      'bg-green-500/15 text-green-700 hover:bg-green-500/25 border-green-500/20'
                     )}
                   >
                     {status.label}
@@ -113,14 +137,14 @@ export function VehiclesTable() {
                 <TableCell className="text-right">
                   <div className="flex items-center justify-end gap-1">
                     <Battery className="w-4 h-4 text-info" />
-                    <span className="font-medium">{vehicle.energyUsed}</span>
+                    <span className="font-medium">{vehicle.energie_utilisee}</span>
                     <span className="text-muted-foreground text-xs">kWh</span>
                   </div>
                 </TableCell>
                 <TableCell className="text-right">
                   <div className="flex items-center justify-end gap-1">
                     <Leaf className="w-4 h-4 text-success" />
-                    <span className="font-semibold text-success">{vehicle.co2Saved}</span>
+                    <span className="font-semibold text-success">{vehicle.co2_sauve}</span>
                     <span className="text-muted-foreground text-xs">kg</span>
                   </div>
                 </TableCell>
